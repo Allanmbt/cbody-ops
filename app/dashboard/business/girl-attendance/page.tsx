@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Info, RefreshCw, Search } from "lucide-react"
 import { toast } from "sonner"
 
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { City, GirlAttendanceStats } from "@/lib/features/girl-attendance"
+import type { City, GirlAttendanceListParams, GirlAttendanceStats, GirlAttendanceWindowDays } from "@/lib/features/girl-attendance"
 import { getGirlAttendanceCopy } from "@/lib/features/girl-attendance/copy"
 import { useLocale } from "@/lib/i18n/LocaleProvider"
 
@@ -26,7 +26,8 @@ export default function GirlAttendancePage() {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
   const [search, setSearch] = useState("")
   const [cityId, setCityId] = useState<number | undefined>(undefined)
-  const [sortBy, setSortBy] = useState<string>("booking_rate_percent")
+  const [windowDays, setWindowDays] = useState<GirlAttendanceWindowDays>(90)
+  const [sortBy, setSortBy] = useState("booking_rate_percent")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [selectedGirl, setSelectedGirl] = useState<GirlAttendanceStats | null>(null)
   const [performanceOpen, setPerformanceOpen] = useState(false)
@@ -61,44 +62,42 @@ export default function GirlAttendancePage() {
     loadCities()
   }, [copy.loadCitiesError])
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-
-    try {
-      const result = await getGirlAttendanceStats({
-        search: search || undefined,
-        city_id: cityId,
-        sort_by: sortBy as
-          | "girl_number"
-          | "online_seconds"
-          | "order_count"
-          | "order_duration_seconds"
-          | "booking_rate_percent"
-          | "extension_rate"
-          | "performance_index",
-        sort_order: sortOrder,
-      })
-
-      if (result.ok) {
-        setData(result.data)
-      } else {
-        toast.error(result.error || copy.loadAttendanceError)
-      }
-    } catch (error) {
-      console.error(copy.loadAttendanceError, error)
-      toast.error(copy.loadAttendanceError)
-    } finally {
-      setLoading(false)
-    }
-  }, [cityId, copy.loadAttendanceError, search, sortBy, sortOrder])
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadData()
+    let ignore = false
+    const timer = setTimeout(async () => {
+      setLoading(true)
+
+      try {
+        const result = await getGirlAttendanceStats({
+          window_days: windowDays,
+          search: search || undefined,
+          city_id: cityId,
+          sort_by: sortBy as GirlAttendanceListParams["sort_by"],
+          sort_order: sortOrder,
+        })
+
+        if (ignore) return
+        if (result.ok) {
+          setData(result.data)
+        } else {
+          setData([])
+          toast.error(result.error || copy.loadAttendanceError)
+        }
+      } catch (error) {
+        if (ignore) return
+        setData([])
+        console.error(copy.loadAttendanceError, error)
+        toast.error(copy.loadAttendanceError)
+      } finally {
+        if (!ignore) setLoading(false)
+      }
     }, 300)
 
-    return () => clearTimeout(timer)
-  }, [loadData])
+    return () => {
+      ignore = true
+      clearTimeout(timer)
+    }
+  }, [cityId, copy.loadAttendanceError, search, sortBy, sortOrder, windowDays])
 
   const handleSort = (field: string) => {
     if (sortBy === field) {
@@ -151,7 +150,7 @@ export default function GirlAttendancePage() {
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-bold">{copy.pageTitle}</h1>
-          <p className="text-sm text-muted-foreground">{copy.pageDescription}</p>
+          <p className="text-sm text-muted-foreground">{copy.pageDescription(windowDays)}</p>
         </div>
         {isSuperAdmin && (
           <Button
@@ -202,6 +201,21 @@ export default function GirlAttendancePage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              value={String(windowDays)}
+              onValueChange={(value) => {
+                setLoading(true)
+                setWindowDays(value === "30" ? 30 : 90)
+              }}
+            >
+              <SelectTrigger className="w-full md:w-36" aria-label={copy.windowLabel}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="90">{copy.recentDays(90)}</SelectItem>
+                <SelectItem value="30">{copy.recentDays(30)}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -209,7 +223,7 @@ export default function GirlAttendancePage() {
       <Card>
         <CardHeader>
           <CardTitle>{copy.detailsTitle}</CardTitle>
-          <CardDescription>{copy.detailsDescription(data.length)}</CardDescription>
+          {!loading && <CardDescription>{copy.detailsDescription(data.length)}</CardDescription>}
         </CardHeader>
         <CardContent>
           <GirlAttendanceTable

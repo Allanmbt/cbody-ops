@@ -28,7 +28,10 @@ export interface GirlPerformanceSnapshot {
   generated_at: string
 }
 
+export type GirlAttendanceWindowDays = 30 | 90
+
 export interface GirlAttendanceListParams {
+  window_days?: GirlAttendanceWindowDays
   search?: string
   city_id?: number
   sort_by?:

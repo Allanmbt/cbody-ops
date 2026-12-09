@@ -2,7 +2,9 @@ import type { Locale } from "@/lib/i18n"
 
 type AttendanceCopy = {
   pageTitle: string
-  pageDescription: string
+  pageDescription: (days: number) => string
+  windowLabel: string
+  recentDays: (days: number) => string
   updateTrustScores: string
   updatingTrustScores: string
   bookingRateFormulaLabel: string
@@ -64,12 +66,14 @@ type AttendanceCopy = {
 
 const zhCopy: AttendanceCopy = {
   pageTitle: "技师考勤统计",
-  pageDescription: "最近90天的技师在线时长、完成订单数、加钟率和预订率统计",
+  pageDescription: (days) => `最近 ${days} 天的技师在线时长、完成订单数、加钟率和预订率统计`,
+  windowLabel: "统计周期",
+  recentDays: (days) => `最近 ${days} 天`,
   updateTrustScores: "更新诚信分",
   updatingTrustScores: "更新中...",
   bookingRateFormulaLabel: "预订率计算：",
-  bookingRateFormulaValue: "近90天标准订单时长 / 近90天在线时长 × 100%",
-  bookingRateFormulaHint: "列表预订率与业绩弹窗预约效率使用同一套90天口径。",
+  bookingRateFormulaValue: "所选周期内的标准订单时长 / 在线时长 × 100%",
+  bookingRateFormulaHint: "业绩详情按最近 90 天统计。",
   searchPlaceholder: "搜索技师名称或工号...",
   cityPlaceholder: "筛选城市",
   allCities: "全部城市",
@@ -158,12 +162,14 @@ const zhCopy: AttendanceCopy = {
 
 const thCopy: AttendanceCopy = {
   pageTitle: "สถิติการเข้างานช่าง",
-  pageDescription: "สรุปเวลาออนไลน์ จำนวนงานที่เสร็จ อัตราต่อเวลา และอัตราการจองย้อนหลัง 90 วัน",
+  pageDescription: (days) => `สรุปเวลาออนไลน์ จำนวนงานที่เสร็จ อัตราต่อเวลา และอัตราการจองย้อนหลัง ${days} วัน`,
+  windowLabel: "ช่วงสถิติ",
+  recentDays: (days) => `${days} วันล่าสุด`,
   updateTrustScores: "อัปเดตคะแนนความน่าเชื่อถือ",
   updatingTrustScores: "กำลังอัปเดต...",
   bookingRateFormulaLabel: "สูตรอัตราการจอง:",
-  bookingRateFormulaValue: "เวลางานมาตรฐาน 90 วัน / เวลาออนไลน์ 90 วัน × 100%",
-  bookingRateFormulaHint: "อัตราการจองในรายการและประสิทธิภาพการจองในหน้าผลงานใช้เกณฑ์ 90 วันเดียวกัน",
+  bookingRateFormulaValue: "เวลางานมาตรฐาน / เวลาออนไลน์ในช่วงที่เลือก × 100%",
+  bookingRateFormulaHint: "รายละเอียดผลงานใช้ข้อมูลย้อนหลัง 90 วัน",
   searchPlaceholder: "ค้นหาชื่อช่างหรือรหัส...",
   cityPlaceholder: "เลือกเมือง",
   allCities: "ทุกเมือง",

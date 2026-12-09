@@ -40,12 +40,12 @@ export async function getGirlAttendanceStats(
     await requireAdmin(['superadmin', 'admin', 'support'])
 
     const validated = girlAttendanceListParamsSchema.parse(params)
-    const { search, city_id, sort_by, sort_order } = validated
+    const { search, city_id, sort_by, sort_order, window_days } = validated
 
     const supabase = getSupabaseAdminClient()
 
     let query = supabase
-      .from('v_girl_attendance_stats')
+      .from(window_days === 30 ? 'v_girl_attendance_stats_30d' : 'v_girl_attendance_stats')
       .select('*')
 
     // 搜索：支持技师名称或工号
@@ -64,7 +64,7 @@ export async function getGirlAttendanceStats(
     }
 
     // 排序
-    query = query.order(sort_by, { ascending: sort_order === 'asc' } as any)
+    query = query.order(sort_by, { ascending: sort_order === 'asc' })
 
     const { data, error } = await query
 
